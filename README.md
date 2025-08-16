@@ -1,5 +1,7 @@
 # TaskOrbit
 
+![TaskOrbit Logo](./taskorbit.png)
+
 A Trello-like Task & Project Management App built with React Native and AWS Serverless architecture.
 
 ## Features
