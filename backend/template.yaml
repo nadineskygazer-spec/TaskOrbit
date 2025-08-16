@@ -1,0 +1,79 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: TaskOrbit Serverless Backend
+Resources:
+  ProjectsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Projects
+      AttributeDefinitions:
+        - AttributeName: projectId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: projectId
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+  TasksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Tasks
+      AttributeDefinitions:
+        - AttributeName: taskId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: taskId
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Users
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+  TaskApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        AddDefaultAuthorizerToCorsPreflight: false
+      Cors:
+        AllowMethods: "GET,POST,PUT,DELETE"
+        AllowHeaders: "Content-Type,Authorization"
+        AllowOrigin: "*"
+  CognitoAuthorizer:
+    Type: AWS::Serverless::CognitoUserPool
+    Properties:
+      UserPoolName: TaskOrbitUserPool
+  TaskFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: task.handler
+      Runtime: nodejs18.x
+      Events:
+        TaskApi:
+          Type: Api
+          Properties:
+            Path: /tasks
+            Method: ANY
+      Environment:
+        Variables:
+          PROJECTS_TABLE: !Ref ProjectsTable
+          TASKS_TABLE: !Ref TasksTable
+          USERS_TABLE: !Ref UsersTable
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TasksTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ProjectsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref UsersTable
+        - S3CrudPolicy:
+            BucketName: "taskorbit-attachments"
+        - SNSPublishMessagePolicy:
+            TopicName: "TaskOrbitAlerts"
